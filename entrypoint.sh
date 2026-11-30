@@ -39,6 +39,10 @@ mkdir -p /root/.ssh /root/workspace && chmod 700 /root/.ssh
 # which 2.x dropped; it would shadow /usr/local/bin/oc.
 sed -i '/^# `oc` = the OpenCode terminal UI attached/,/^oc() { opencode attach .*}$/d' /root/.bashrc
 
+# No SSH server unless the service sets ROOT_PASSWORD or AUTHORIZED_KEYS. Railway's rules
+# don't allow SSH daemons, so new deploys use the web terminal and `railway ssh`; deploys
+# made before 2026-11-30 carry ROOT_PASSWORD and keep the SSH they had.
+if [ -n "${ROOT_PASSWORD:-}${AUTHORIZED_KEYS:-}" ]; then
 # Persist SSH host keys on the volume so clients don't see "host key changed" after redeploys.
 mkdir -p /root/.ssh-host
 for t in rsa ed25519; do
@@ -59,6 +63,9 @@ PasswordAuthentication $([ -n "${ROOT_PASSWORD:-}" ] && echo yes || echo no)
 ClientAliveInterval 60
 CFG
 /usr/sbin/sshd
+else
+echo "== SSH server off (no ROOT_PASSWORD or AUTHORIZED_KEYS): use the web terminal or \`railway ssh\`"
+fi
 
 # sshd strips the environment: hand provider keys, tokens and the server login to SSH
 # sessions too (so `oc` can attach to the running server). %q quotes any value safely.
@@ -102,7 +109,7 @@ nginx
 # install shows as hundreds of MB. Drop it for the home volume every 15 min.
 ( while sleep 900; do nice -n 19 drop-file-cache /root /tmp || true; done ) &
 
-echo "== opencode box ready: web UI on :${PORT}, sshd on :22, $(opencode --version)"
+echo "== opencode box ready: web UI on :${PORT}$(pgrep -x sshd >/dev/null && echo ", sshd on :22"), $(opencode --version)"
 cd /root/workspace
 # With OPENCODE_SERVER_PASSWORD set, serve does not print the password.
 # Not exec'd: if the kernel OOM-kills OpenCode mid-task, the container stays up

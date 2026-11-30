@@ -6,7 +6,7 @@
 
 ## About Hosting OpenCode
 
-One service, one volume. OpenCode 2's `opencode serve` (pinned version) runs on loopback behind nginx and serves the web UI and API; the generated server password protects every API call, terminal and event stream. The whole home directory `/root` is the volume, so sessions, provider logins, repos in `~/workspace`, GitHub auth and dotfiles survive every redeploy. The UI's built-in terminal tabs give you a real shell next to the chat. SSH through a Railway TCP proxy is there too, with host keys stored on the volume, and `oc` in that shell opens the OpenCode terminal UI attached to the same server, so the web UI and the TUI share sessions.
+One service, one volume. OpenCode 2's `opencode serve` (pinned version) runs on loopback behind nginx and serves the web UI and API; the generated server password protects every API call, terminal and event stream. The whole home directory `/root` is the volume, so sessions, provider logins, repos in `~/workspace`, GitHub auth and dotfiles survive every redeploy. The UI's built-in terminal tabs give you a real shell next to the chat. `railway ssh` from your own terminal gets you a shell too, and `oc` in it opens the OpenCode terminal UI attached to the same server, so the web UI and the TUI share sessions.
 
 The box ships `git`, `gh`, Node 22, Python 3 + `uv`, `build-essential`, `ripgrep`, `fd`, `jq`, `tmux` and `vim`, so the agent can install dependencies, build and run your tests without extra setup.
 
@@ -33,11 +33,11 @@ The box ships `git`, `gh`, Node 22, Python 3 + `uv`, `build-essential`, `ripgrep
 
 **GitHub:** set `GH_TOKEN` and `gh`, private `git clone` and `git push` just work (the box runs `gh auth setup-git` at boot). Or run `gh auth login` once in the terminal.
 
-**SSH:** the template adds a TCP proxy for port 22. Copy the host and port from Settings → Networking and run `ssh root@<host> -p <port>` with `ROOT_PASSWORD`, or put your public key in `AUTHORIZED_KEYS` and clear `ROOT_PASSWORD` for key-only login. Type `oc` for the OpenCode terminal UI in the current directory.
+**From your own terminal:** install the [Railway CLI](https://docs.railway.com/guides/cli), run `railway link` in any folder and pick this project, then `railway ssh`. Type `oc` for the OpenCode terminal UI in the current directory. The box runs no SSH server of its own: Railway's rules don't allow one, and `railway ssh` needs no open port or password.
 
 **Upgrading OpenCode:** the version is pinned in the Dockerfile so every deploy is the build that was tested; this repo bumps it regularly and a redeploy picks it up. Your data is untouched by upgrades.
 
-**Upgrading a deploy from OpenCode 1.x:** redeploy the service. Your sessions and their history carry over. The login changes from the browser's username/password popup to OpenCode's own sign-in page: choose **Use password** and paste the same `OPENCODE_SERVER_PASSWORD`. `OPENCODE_SERVER_USERNAME` is no longer used, and `oc` in SSH works as before. OpenCode 2 converts its database on first start, so going back to 1.x is not supported.
+**Upgrading a deploy from OpenCode 1.x:** redeploy the service. Your sessions and their history carry over. The login changes from the browser's username/password popup to OpenCode's own sign-in page: choose **Use password** and paste the same `OPENCODE_SERVER_PASSWORD`. `OPENCODE_SERVER_USERNAME` is no longer used, and `oc` works as before. OpenCode 2 converts its database on first start, so going back to 1.x is not supported.
 
 Notes and limits:
 
